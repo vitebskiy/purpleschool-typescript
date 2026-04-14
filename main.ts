@@ -1,45 +1,87 @@
-import axios from 'axios';
-interface User {
-  firstName: string;
-  lastName: string;
-  email: string;
-}
+class Map {
+  buckets: any[];
 
-interface UsersResponse {
-  users: User[];
-}
+  constructor() {
+    this.buckets = [];
+  }
 
-enum RequestStatus {
-  SUCCESS = 'Данные получены',
-  ERROR = 'Ошибка запроса',
-}
+  private hash(key: string): number {
+    let sum = 0;
 
-async function getUsers(): Promise<void> {
-  try {
-    const response = await fetch('https://dummyjson.com/users');
-
-    if (!response.ok) {
-      throw new Error(RequestStatus.ERROR);
+    for (let i = 0; i < key.length; i++) {
+      sum += key.charCodeAt(i);
     }
 
-    const data: UsersResponse = await response.json() as UsersResponse;
+    return sum % 10;
+  }
 
-    const users = data.users;
+  set(key: string, value: number): void {
+    const index = this.hash(key);
 
-    users.forEach((user) => {
-      console.log(`${user.firstName} ${user.lastName} - ${user.email}`);
-    });
-
-    console.log(RequestStatus.SUCCESS);
-  } catch (error) {
-    console.log(RequestStatus.ERROR);
-
-    if (error instanceof Error) {
-      console.log(error.message);
-    } else {
-      console.log('Неизвестная ошибка');
+    if (!this.buckets[index]) {
+      this.buckets[index] = [];
     }
+
+    const bucket = this.buckets[index];
+
+    for (let i = 0; i < bucket.length; i++) {
+      if (bucket[i].key === key) {
+        bucket[i].value = value;
+        return;
+      }
+    }
+
+    bucket.push({ key: key, value: value });
+  }
+
+  get(key: string): number | undefined {
+    const index = this.hash(key);
+    const bucket = this.buckets[index];
+
+    if (!bucket) {
+      return undefined;
+    }
+
+    for (let i = 0; i < bucket.length; i++) {
+      if (bucket[i].key === key) {
+        return bucket[i].value;
+      }
+    }
+
+    return undefined;
+  }
+
+  delete(key: string): void {
+    const index = this.hash(key);
+    const bucket = this.buckets[index];
+
+    if (!bucket) {
+      return;
+    }
+
+    for (let i = 0; i < bucket.length; i++) {
+      if (bucket[i].key === key) {
+        bucket.splice(i, 1);
+        return;
+      }
+    }
+  }
+
+  clear(): void {
+    this.buckets = [];
   }
 }
 
-getUsers();
+const weatherMap = new Map();
+
+weatherMap.set('London', 20);
+weatherMap.set('Berlin', 25);
+
+console.log(weatherMap.get('London')); // 20
+console.log(weatherMap.get('Berlin')); // 25
+
+weatherMap.delete('Berlin');
+console.log(weatherMap.get('Berlin')); // undefined
+
+weatherMap.clear();
+console.log(weatherMap.get('London')); // undefined
